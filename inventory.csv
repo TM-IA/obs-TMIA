@@ -1,0 +1,2 @@
+package,subpackages,obs_project,upstream,method,version,main_source,source_sha256,verified_on,status,notes
+adw-gtk3,adw-gtk3-dark,home:TMIA:repo,https://github.com/lassekongo83/adw-gtk3,upstream prebuilt,6.5,adw-gtk3v6.5.tar.xz,a81780fadfc432be0fc3d89c4ebb41aa28e4f032d42c36f9789c57dd10cfa41c,2026-12-20,published,license and README from source tarball adw-gtk3-6.5.tar.gz (sha256 fc9fc3b3e89d90d9a0e38bae05445ce9e65faf47acea3ac658e5f42566def473)

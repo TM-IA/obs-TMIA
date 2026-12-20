@@ -1,0 +1,5 @@
+.osc/
+*.tar.*
+*.tgz
+*.zip
+*.obscpio

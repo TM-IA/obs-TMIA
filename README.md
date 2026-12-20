@@ -1,0 +1,147 @@
+# obs-TMIA
+
+Personal openSUSE package repository on the Open Build Service (OBS).
+
+Goal: keep in an own project the packages otherwise installed from third-party `home:` projects, rebuilt from verified upstream sources, so as not to depend on other people's maintenance.
+
+## Project data
+
+| Item | Value |
+|---|---|
+| OBS account | `TMIA` (community account, idp-portal.suse.com) |
+| OBS project | `home:TMIA:repo` |
+| Target | `openSUSE_Tumbleweed`, x86_64 |
+| Build dependencies | `openSUSE:Factory` only (`snapshot` repository) |
+| Repository URL | https://download.opensuse.org/repositories/home:/TMIA:/repo/openSUSE_Tumbleweed/ |
+| Project meta | [`obs/project-meta.xml`](obs/project-meta.xml) |
+
+## Layout
+
+```
+obs-TMIA/
+├── README.md            this file: project data and general procedure
+├── inventory.csv        one package per row: upstream, method, version, hash, status
+├── obs/
+│   └── project-meta.xml copy of the home:TMIA:repo meta (restore: osc meta prj -F obs/project-meta.xml home:TMIA:repo)
+└── packages/
+    └── <package>/       osc checkout of the package, also tracked by git
+        ├── <package>.spec
+        ├── <package>.changes
+        └── NOTE.md      package notes: method, sources, update procedure
+```
+
+Each `packages/<package>/` directory is both an osc checkout and part of this git repository. git tracks the spec, the changes file and `NOTE.md`; `.gitignore` excludes tarballs and osc metadata. `NOTE.md` stays untracked for osc (`?` in `osc status`) and is not sent to OBS.
+
+## Principles
+
+1. Copy packages (`osc copypac`), never link them (`branch`, `linkpac`): a link stays tied to the original package.
+2. Copy from the project that holds the real sources, never from a `_link`.
+3. Do not trust the tarball of a `home:` project: verify it against upstream.
+4. Build against `openSUSE:Factory` only; missing dependencies are copied or avoided, never added as a `path` to someone else's project.
+5. When upstream publishes a prebuilt artifact with a hash, consider it before adding build dependencies.
+6. Before removing a third-party repository, check with `zypper pa -i -r <alias>` that it no longer provides installed packages.
+
+## Local setup (once)
+
+1. Client: `sudo zypper in osc`.
+2. Credentials: on the first `osc` command, enter the API URL (`https://api.opensuse.org`), the user name (not the email, exact case) and the IdP password; osc stores them in `~/.config/osc/oscrc`.
+3. Editor: `osc meta ... -e` uses `$EDITOR`.
+4. Changelog identity: `osc vc` takes the name and email from `realname` and `email` in the API section of `oscrc`, else from `VC_REALNAME` and `VC_MAILADDR`, else from the OBS account profile. Set one of the first two to the project identity.
+
+The meta template OBS proposes for a new project has publishing disabled (`<publish><disable/>`): it must be enabled, otherwise packages build but the repository is not downloadable.
+
+## New package
+
+### 1. Is it needed?
+
+```
+zypper se -s -i <package>             # which repository it is installed from
+osc ls openSUSE:Factory <package>     # 404 = not in the official distribution
+```
+
+A package already in Factory is not copied.
+
+### 2. Find the source
+
+```
+zypper lr -u | grep -i <repo_alias>   # repository URL -> OBS project name
+osc search <package>
+osc ls <project> <package>            # if _link is listed, follow the project shown by "# ->"
+osc cat <project> <package> <package>.spec | grep -E '^(Version|Source|BuildRequires)'
+```
+
+### 3. Copy
+
+```
+osc copypac <source_project> <package> home:TMIA:repo
+osc meta pkg home:TMIA:repo <package>     # must contain only name, project, title, description
+```
+
+After the copy, the changes file is replaced by a single entry (`osc vc -m "Initial package, version <ver>"` on an empty file). The only recorded source is upstream: references to the project the package was copied from stay out of the repository and of OBS files (the OBS revision log still records the copy).
+
+### 4. Check out and verify the sources
+
+On `home:` projects OBS does not check that a tarball matches upstream.
+
+```
+osc co -o packages/<package> home:TMIA:repo <package>
+mkdir -p /tmp/upstream && cd /tmp/upstream
+curl -LO <URL from the Source line>
+sha256sum /tmp/upstream/<file> <repo>/packages/<package>/<file>
+```
+
+- Same hash: the source is identical to upstream.
+- Different hash: unpack both and compare with `diff -r` (GitHub may regenerate archives).
+
+Spec review: no unexpected `%pre`/`%post` scripts, no foreign `Requires`, files installed only in the package's own paths, no undeclared prebuilt binaries.
+
+### 5. Build
+
+```
+osc results home:TMIA:repo <package>
+osc results -v home:TMIA:repo <package>              # details when unresolvable
+osc buildlog openSUSE_Tumbleweed x86_64 | tail -40   # from the checkout, when failed
+```
+
+- `unknown*` right after creation: the scheduler has not picked the package up yet (if it persists: `osc rebuild`).
+- `unresolvable: nothing provides X`: X is not in Factory. Decide whether to copy it, avoid it (for example with an upstream prebuilt artifact) or replace it with an equivalent from Factory.
+
+### 6. Changes and commits
+
+```
+cd packages/<package>
+osc add <new_file>       # for each new source file
+osc status               # A = added, M = modified, ? = untracked
+osc diff
+osc vc -m "<description>"
+osc commit -m "<description>"
+```
+
+Then commit the spec, changes file and `NOTE.md` to git and push. One copy on disk, two parallel histories (OBS and git).
+
+Empty `osc status` and `osc diff` mean the working copy matches the server: check with `osc log home:TMIA:repo <package>`.
+
+### 7. Switch to this repository
+
+```
+sudo zypper ar -f https://download.opensuse.org/repositories/home:/TMIA:/repo/openSUSE_Tumbleweed/ TMIA-repo   # once
+sudo zypper ref
+sudo zypper in --oldpackage --from TMIA-repo <package> [<subpackages>]
+zypper se -s -i <package>     # Repository column = TMIA-repo
+```
+
+`--oldpackage` is needed when the release number of the own package is lower than the third-party one, even for the same version.
+
+When OBS publishes a new build, the previous rpm is removed from the repository: a `zypper up` that read the metadata earlier fails with "File ... not found on medium". Abort, then `sudo zypper ref -f TMIA-repo` and update again.
+
+### 8. Remove the third-party repository
+
+```
+zypper pa -i -r <repo_alias>   # i = installed from that repo; v = a different version installed from another repo
+sudo zypper rr <repo_alias>
+zypper pa --orphaned           # none of the removed repository's packages may be listed
+```
+
+## Packages
+
+See `inventory.csv` and `packages/<package>/NOTE.md`.
