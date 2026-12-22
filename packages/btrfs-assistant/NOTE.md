@@ -1,0 +1,53 @@
+# btrfs-assistant
+
+GUI management tool for Btrfs filesystems, with Snapper and Btrfs Maintenance front-ends. Subpackage: `btrfs-assistant-lang` (translations).
+
+| Item | Value |
+|---|---|
+| Upstream | https://gitlab.com/btrfs-assistant/btrfs-assistant |
+| Version | 3.1.0 |
+| License | GPL-3.0-or-later (declared in upstream `src/btrfs-assistant.metainfo.xml`) |
+| Method | built from the upstream tag archive |
+| Build dependencies | `cmake`, `gcc`, `gcc-c++`, `libbtrfs-devel`, `libbtrfsutil-devel`, Qt 6 Core, Widgets and LinguistTools (from Factory) |
+
+Upstream publishes tags only, with no release artifacts, so the package is built from source.
+
+## Sources
+
+| File | sha256 |
+|---|---|
+| `btrfs-assistant-3.1.0.tar.gz` (tag archive) | `8723febbebe3910b439ab70ac534ea0bec76f889880f3bd3a03b676354e2ecc9` |
+
+## Packaging notes
+
+- The spec uses the file layout and the upgrade rule of upstream `docs/packaging.md`: the GUI runs as the user and privileged operations go through `btrfs-assistant-helper`, a root daemon started on demand by the system bus.
+- Package scripts never restart the helper on upgrade (`%service_del_postun_without_restart`): it may be in the middle of a restore, and it exits by itself when idle.
+- The polkit actions `org.btrfsassistant.view` and `org.btrfsassistant.manage` are `auth_admin`. rpmlint reports them (`polkit-untracked-privilege`) and the D-Bus files (`dbus-file-unauthorized`) because they are not in the openSUSE security whitelist; this does not block the build.
+- Upstream notes that the system bus must reload its configuration after the first install: if the GUI reports the helper as unavailable, run `sudo systemctl reload dbus`.
+
+## Updating to a new version
+
+1. Check the new tag at https://gitlab.com/btrfs-assistant/btrfs-assistant/-/tags and read `changelog` and `docs/packaging.md` for packaging changes.
+2. Download and hash:
+   ```
+   mkdir -p /tmp/upstream && cd /tmp/upstream
+   curl -fLO https://gitlab.com/btrfs-assistant/btrfs-assistant/-/archive/<ver>/btrfs-assistant-<ver>.tar.gz
+   sha256sum btrfs-assistant-<ver>.tar.gz
+   ```
+3. Update the checkout:
+   ```
+   cd packages/btrfs-assistant
+   osc up
+   osc rm btrfs-assistant-<old>.tar.gz
+   cp /tmp/upstream/btrfs-assistant-<ver>.tar.gz .
+   osc add btrfs-assistant-<ver>.tar.gz
+   ```
+4. In `btrfs-assistant.spec`, set `Version:` to the new version.
+5. `osc vc`, with an entry that lists the upstream changes of the new version, taken from `changelog`:
+   ```
+   - Update to version <ver>:
+     * <upstream change>
+     * <upstream change>
+   ```
+6. `osc diff`, `osc commit -m "Update to version <ver>"`, `osc results home:TMIA:repo btrfs-assistant`.
+7. Update `inventory.csv` (version, hash, verification date) and commit to git.
