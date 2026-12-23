@@ -1,4 +1,10 @@
 -------------------------------------------------------------------
+Wed Dec 23 22:46:48 UTC 2026 - TMIA <tm@iadevs.net>
+
+- Install the helper in /usr/libexec: under SELinux it needs the
+  bin_t label to read the Snapper snapshot metadata
+
+-------------------------------------------------------------------
 Tue Dec 22 22:24:20 UTC 2026 - TMIA <tm@iadevs.net>
 
 - Initial package, version 3.1.0

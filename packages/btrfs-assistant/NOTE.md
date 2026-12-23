@@ -21,6 +21,7 @@ Upstream publishes tags only, with no release artifacts, so the package is built
 ## Packaging notes
 
 - The spec uses the file layout and the upgrade rule of upstream `docs/packaging.md`: the GUI runs as the user and privileged operations go through `btrfs-assistant-helper`, a root daemon started on demand by the system bus.
+- The helper is installed in `/usr/libexec/btrfs-assistant/` (`-DBTRFS_ASSISTANT_HELPER_LIBEXEC=ON`), where it gets the SELinux label `bin_t`. In `/usr/lib` it is labelled `lib_t` and runs as `init_t`, which cannot read the Snapper `info.xml` files, so the Browse/Restore list stays empty.
 - Package scripts never restart the helper on upgrade (`%service_del_postun_without_restart`): it may be in the middle of a restore, and it exits by itself when idle.
 - The polkit actions `org.btrfsassistant.view` and `org.btrfsassistant.manage` are `auth_admin`. rpmlint reports them (`polkit-untracked-privilege`) and the D-Bus files (`dbus-file-unauthorized`) because they are not in the openSUSE security whitelist; this does not block the build.
 - Upstream notes that the system bus must reload its configuration after the first install: if the GUI reports the helper as unavailable, run `sudo systemctl reload dbus`.

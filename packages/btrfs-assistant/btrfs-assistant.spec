@@ -52,7 +52,7 @@ Btrfs Assistant is a GUI management tool for Btrfs filesystems:
 %autosetup -p1
 
 %build
-%cmake
+%cmake -DBTRFS_ASSISTANT_HELPER_LIBEXEC=ON
 %cmake_build
 
 %install
@@ -84,8 +84,8 @@ Btrfs Assistant is a GUI management tool for Btrfs filesystems:
 %{_datadir}/metainfo/btrfs-assistant.metainfo.xml
 %{_datadir}/dbus-1/system.d/org.btrfsassistant.Helper1.conf
 %{_datadir}/dbus-1/system-services/org.btrfsassistant.Helper1.service
-%dir %{_prefix}/lib/btrfs-assistant/
-%{_prefix}/lib/btrfs-assistant/btrfs-assistant-helper
+%dir %{_libexecdir}/btrfs-assistant/
+%{_libexecdir}/btrfs-assistant/btrfs-assistant-helper
 %{_unitdir}/btrfs-assistant-helper.service
 %dir %{_datadir}/polkit-1/
 %dir %{_datadir}/polkit-1/actions/
