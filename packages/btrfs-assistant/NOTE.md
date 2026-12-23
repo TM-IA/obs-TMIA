@@ -8,7 +8,7 @@ GUI management tool for Btrfs filesystems, with Snapper and Btrfs Maintenance fr
 | Version | 3.1.0 |
 | License | GPL-3.0-or-later (declared in upstream `src/btrfs-assistant.metainfo.xml`) |
 | Method | built from the upstream tag archive |
-| Build dependencies | `cmake`, `gcc`, `gcc-c++`, `libbtrfs-devel`, `libbtrfsutil-devel`, Qt 6 Core, Widgets and LinguistTools (from Factory) |
+| Build dependencies | `cmake`, `gcc`, `gcc-c++`, `libbtrfs-devel`, `libbtrfsutil-devel`, Qt 6 Core, Widgets and LinguistTools; for `%check`: `dbus-1-daemon`, Qt 6 Test, `selinux-policy-targeted`, `selinux-tools`, `setools-console` (all from Factory) |
 
 Upstream publishes tags only, with no release artifacts, so the package is built from source.
 
@@ -22,6 +22,7 @@ Upstream publishes tags only, with no release artifacts, so the package is built
 
 - The spec uses the file layout and the upgrade rule of upstream `docs/packaging.md`: the GUI runs as the user and privileged operations go through `btrfs-assistant-helper`, a root daemon started on demand by the system bus.
 - The helper is installed in `/usr/libexec/btrfs-assistant/` (`-DBTRFS_ASSISTANT_HELPER_LIBEXEC=ON`), where it gets the SELinux label `bin_t`. In `/usr/lib` it is labelled `lib_t` and runs as `init_t`, which cannot read the Snapper `info.xml` files, so the Browse/Restore list stays empty.
+- `%check` runs the upstream unit tests and `check-selinux-policy.sh`, which queries the openSUSE targeted policy: it fails if the helper, at its installed path, could not read the Snapper metadata. A policy change can therefore break the build. The upstream integration tests need root in a VM and are not run.
 - Package scripts never restart the helper on upgrade (`%service_del_postun_without_restart`): it may be in the middle of a restore, and it exits by itself when idle.
 - The polkit actions `org.btrfsassistant.view` and `org.btrfsassistant.manage` are `auth_admin`. rpmlint reports them (`polkit-untracked-privilege`) and the D-Bus files (`dbus-file-unauthorized`) because they are not in the openSUSE security whitelist; this does not block the build.
 - Upstream notes that the system bus must reload its configuration after the first install: if the GUI reports the helper as unavailable, run `sudo systemctl reload dbus`.

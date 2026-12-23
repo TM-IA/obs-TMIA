@@ -32,7 +32,7 @@ obs-TMIA/
         └── NOTE.md      package notes: method, sources, update procedure
 ```
 
-Each `packages/<package>/` directory is both an osc checkout and part of this git repository. git tracks the spec, the changes file and `NOTE.md`; `.gitignore` excludes tarballs and osc metadata. `NOTE.md` stays untracked for osc (`?` in `osc status`) and is not sent to OBS.
+Each `packages/<package>/` directory is both an osc checkout and part of this git repository. git tracks the spec, the changes file, `NOTE.md` and any packaging script; `.gitignore` excludes tarballs and osc metadata. `NOTE.md` stays untracked for osc (`?` in `osc status`) and is not sent to OBS.
 
 ## Principles
 
@@ -121,7 +121,7 @@ osc vc -m "<description>"
 osc commit -m "<description>"
 ```
 
-Then commit the spec, changes file and `NOTE.md` to git and push. One copy on disk, two parallel histories (OBS and git).
+Then commit the spec, changes file, `NOTE.md` and any packaging script to git and push. One copy on disk, two parallel histories (OBS and git).
 
 Empty `osc status` and `osc diff` mean the working copy matches the server: check with `osc log home:TMIA:repo <package>`.
 

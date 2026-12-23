@@ -1,4 +1,10 @@
 -------------------------------------------------------------------
+Wed Dec 23 23:22:59 UTC 2026 - TMIA <tm@iadevs.net>
+
+- Run the upstream unit tests and check the SELinux access of the
+  helper during the build
+
+-------------------------------------------------------------------
 Wed Dec 23 22:46:48 UTC 2026 - TMIA <tm@iadevs.net>
 
 - Install the helper in /usr/libexec: under SELinux it needs the

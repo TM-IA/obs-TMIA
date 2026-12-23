@@ -23,12 +23,18 @@ Summary:        GUI management tool for Btrfs filesystems
 License:        GPL-3.0-or-later
 URL:            https://gitlab.com/btrfs-assistant/btrfs-assistant
 Source:         %{url}/-/archive/%{version}/%{name}-%{version}.tar.gz
+Source1:        check-selinux-policy.sh
 BuildRequires:  cmake
+BuildRequires:  dbus-1-daemon
 BuildRequires:  gcc
 BuildRequires:  gcc-c++
 BuildRequires:  libbtrfs-devel
 BuildRequires:  libbtrfsutil-devel
+BuildRequires:  selinux-policy-targeted
+BuildRequires:  selinux-tools
+BuildRequires:  setools-console
 BuildRequires:  cmake(Qt6Core)
+BuildRequires:  cmake(Qt6Test)
 BuildRequires:  cmake(Qt6Widgets)
 BuildRequires:  cmake(Qt6LinguistTools)
 
@@ -52,7 +58,7 @@ Btrfs Assistant is a GUI management tool for Btrfs filesystems:
 %autosetup -p1
 
 %build
-%cmake -DBTRFS_ASSISTANT_HELPER_LIBEXEC=ON
+%cmake -DBTRFS_ASSISTANT_HELPER_LIBEXEC=ON -DBTRFS_ASSISTANT_TESTS=ON
 %cmake_build
 
 %install
@@ -60,6 +66,7 @@ Btrfs Assistant is a GUI management tool for Btrfs filesystems:
 
 %check
 %ctest
+bash %{SOURCE1} %{buildroot}%{_unitdir}/btrfs-assistant-helper.service
 
 %find_lang btrfsassistant --with-qt
 
