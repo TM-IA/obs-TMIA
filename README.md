@@ -4,6 +4,8 @@ Personal openSUSE package repository on the Open Build Service (OBS).
 
 Goal: keep in an own project the packages otherwise installed from third-party `home:` projects, rebuilt from verified upstream sources, so as not to depend on other people's maintenance.
 
+The repository also holds small add-on packages for components that Factory leaves out. `oo7-pam` is the first: Factory packages the oo7 keyring daemon, but not the PAM module and the helper that unlock the keyring with the login password. How to enable it in greetd and in the other login managers: [`packages/oo7-pam/NOTE.md`](packages/oo7-pam/NOTE.md).
+
 ## Project data
 
 | Item | Value |
@@ -60,6 +62,8 @@ osc ls openSUSE:Factory <package>     # 404 = not in the official distribution
 ```
 
 A package already in Factory is not copied.
+
+If Factory leaves out a component of a package, only the missing component is packaged, under its own name and tied to the Factory version (example: `oo7-pam`). Such a package is not copied: create it empty with `osc meta pkg home:TMIA:repo <package> -F <file>`, check it out as in step 4 and write its spec.
 
 ### 2. Find the source
 
