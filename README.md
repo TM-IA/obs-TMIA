@@ -66,6 +66,8 @@ osc ls openSUSE:Factory <package>     # 404 = not in the official distribution
 
 A package already in Factory is not copied.
 
+A third-party repository run or recommended by the developers of the program is already the source: it is kept, and its packages are not rebuilt here.
+
 If Factory leaves out a component of a package, only the missing component is packaged, under its own name and tied to the Factory version (example: `oo7-pam`). Such a package is not copied: create it empty with `osc meta pkg home:TMIA:repo <package> -F <file>`, check it out as in step 4 and write its spec.
 
 ### 2. Find the source
