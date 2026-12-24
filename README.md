@@ -10,7 +10,7 @@ The repository also holds small add-on packages for components that Factory leav
 
 | Item | Value |
 |---|---|
-| OBS account | `TMIA` (community account, idp-portal.suse.com) |
+| OBS account | `TMIA` (community account, SUSEID login at id.suse.com) |
 | OBS project | `home:TMIA:repo` |
 | Target | `openSUSE_Tumbleweed`, x86_64 |
 | Build dependencies | `openSUSE:Factory` only (`snapshot` repository) |
@@ -23,6 +23,9 @@ The repository also holds small add-on packages for components that Factory leav
 obs-TMIA/
 ├── README.md            this file: project data and general procedure
 ├── inventory.csv        one package per row: upstream, method, version, hash, status
+├── .github/workflows/   scheduled check for new upstream versions
+├── scripts/
+│   └── check-upstream.sh
 ├── obs/
 │   └── project-meta.xml copy of the home:TMIA:repo meta (restore: osc meta prj -F obs/project-meta.xml home:TMIA:repo)
 └── packages/
@@ -145,6 +148,14 @@ zypper pa -i -r <repo_alias>   # i = installed from that repo; v = a different v
 sudo zypper rr <repo_alias>
 zypper pa --orphaned           # none of the removed repository's packages may be listed
 ```
+
+## New upstream versions
+
+`scripts/check-upstream.sh` compares the versions in `inventory.csv` with the latest GitHub release or the highest GitLab version tag of each upstream. `oo7-pam` is compared with the `oo7-daemon` package in Tumbleweed, whose version it must match.
+
+A GitHub Actions workflow runs it every 4 days, starting again on the first of each month, and opens one issue per new version, and one when Tumbleweed reaches the `oo7-daemon` version that `oo7-pam` needs. It only reports: updates follow the procedure in `packages/<package>/NOTE.md`. If a source cannot be read, the run fails.
+
+GitHub disables scheduled workflows after 60 days without repository activity: from 50 days after the last push, the workflow opens an issue with the expected date. Run by hand, the script also shows whether the workflow is active; to turn it on again: `gh workflow enable check-upstream.yml`.
 
 ## Packages
 
