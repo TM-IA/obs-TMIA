@@ -24,7 +24,7 @@ Upstream publishes tags only, with no release artifacts, so the package is built
 - The helper is installed in `/usr/libexec/btrfs-assistant/` (`-DBTRFS_ASSISTANT_HELPER_LIBEXEC=ON`), where it gets the SELinux label `bin_t`. In `/usr/lib` it is labelled `lib_t` and runs as `init_t`, which cannot read the Snapper `info.xml` files, so the Browse/Restore list stays empty.
 - `%check` runs the upstream unit tests and `check-selinux-policy.sh`, which queries the openSUSE targeted policy: it fails if the helper, at its installed path, could not read the Snapper metadata. A policy change can therefore break the build. The upstream integration tests need root in a VM and are not run.
 - Package scripts never restart the helper on upgrade (`%service_del_postun_without_restart`): it may be in the middle of a restore, and it exits by itself when idle.
-- The polkit actions `org.btrfsassistant.view` and `org.btrfsassistant.manage` are `auth_admin`. rpmlint reports them (`polkit-untracked-privilege`) and the D-Bus files (`dbus-file-unauthorized`) because they are not in the openSUSE security whitelist; this does not block the build.
+- The polkit actions `org.btrfsassistant.view` and `org.btrfsassistant.manage` are `auth_admin` for the active session and denied otherwise. rpmlint reports them (`polkit-untracked-privilege`) and the D-Bus files (`dbus-file-unauthorized`) because they are not in the openSUSE security whitelist; this does not block the build.
 - Upstream notes that the system bus must reload its configuration after the first install: if the GUI reports the helper as unavailable, run `sudo systemctl reload dbus`.
 
 ## Updating to a new version
