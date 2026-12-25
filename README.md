@@ -4,7 +4,7 @@ Personal openSUSE package repository on the Open Build Service (OBS).
 
 Goal: keep in an own project the packages otherwise installed from third-party `home:` projects, rebuilt from verified upstream sources, so as not to depend on other people's maintenance.
 
-The repository also holds small add-on packages for components that Factory leaves out. `oo7-pam` is the first: Factory packages the oo7 keyring daemon, but not the PAM module and the helper that unlock the keyring with the login password. How to enable it in greetd and in the other login managers: [`packages/oo7-pam/NOTE.md`](packages/oo7-pam/NOTE.md).
+The repository also holds small add-on packages for components that Factory leaves out. `oo7-pam` is the first: Factory packages the oo7 keyring daemon, but not the PAM module and the helper that unlock the keyring with the login password. How to enable it in greetd and GDM: [`packages/oo7-pam/README.SUSE`](packages/oo7-pam/README.SUSE).
 
 ## Project data
 
@@ -32,10 +32,11 @@ obs-TMIA/
     └── <package>/       osc checkout of the package, also tracked by git
         ├── <package>.spec
         ├── <package>.changes
+        ├── README.SUSE  instructions installed with the package, if any
         └── NOTE.md      package notes: method, sources, update procedure
 ```
 
-Each `packages/<package>/` directory is both an osc checkout and part of this git repository. git tracks the spec, the changes file, `NOTE.md` and any packaging script; `.gitignore` excludes tarballs and osc metadata. `NOTE.md` stays untracked for osc (`?` in `osc status`) and is not sent to OBS.
+Each `packages/<package>/` directory is both an osc checkout and part of this git repository. git tracks the spec, the changes file, `NOTE.md` and any `README.SUSE`, patch or packaging script; `.gitignore` excludes tarballs and osc metadata. `NOTE.md` stays untracked for osc (`?` in `osc status`) and is not sent to OBS.
 
 ## Principles
 
@@ -126,7 +127,7 @@ osc vc -m "<description>"
 osc commit -m "<description>"
 ```
 
-Then commit the spec, changes file, `NOTE.md` and any packaging script to git and push. One copy on disk, two parallel histories (OBS and git).
+Then commit the spec, changes file, `NOTE.md` and any `README.SUSE`, patch or packaging script to git and push. One copy on disk, two parallel histories (OBS and git).
 
 Empty `osc status` and `osc diff` mean the working copy matches the server: check with `osc log home:TMIA:repo <package>`.
 

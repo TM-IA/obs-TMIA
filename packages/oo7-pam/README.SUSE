@@ -1,0 +1,104 @@
+oo7-pam on openSUSE
+===================
+
+With this module the oo7 keyring is unlocked by the password typed at login.
+The package does not change the login configuration: follow steps 1 to 3.
+
+A mistake in these files can prevent you from logging in. If the login screen
+stops working after step 2, press Ctrl+Alt+F3, log in there and delete the file
+you created. The text console does not use it.
+
+Coming from gnome-keyring
+-------------------------
+
+oo7-daemon replaces gnome-keyring: zypper asks to remove it when you install
+this package. The old service keeps running until you log out, so do not start
+oo7-daemon by hand: it starts at the next login.
+
+At the first login with the password, the keyrings that use the login password
+are copied to the new format in ~/.local/share/keyrings/v1/. The old files are
+not deleted. Check that your passwords are there before you delete them.
+
+1. Start the keyring service at every login
+-------------------------------------------
+
+     systemctl --user enable oo7-daemon.service
+
+2. Unlock the keyring at login
+------------------------------
+
+Follow the part for your login manager. The first command makes a local copy
+of the packaged file; the copy is used instead of the packaged one.
+
+greetd:
+
+     sudo cp -n /usr/lib/pam.d/greetd /etc/pam.d/greetd
+
+   Edit /etc/pam.d/greetd and add the two lines marked with ">", without
+   the mark:
+
+       auth     include        common-auth
+     > auth     optional       pam_oo7.so
+       ...
+       session  include        common-session
+     > session  optional       pam_oo7.so auto_start
+
+GDM:
+
+     sudo cp -n /usr/lib/pam.d/gdm-password /etc/pam.d/gdm-password
+
+   Edit /etc/pam.d/gdm-password in the same way:
+
+       auth     substack       common-auth
+     > auth     optional       pam_oo7.so
+       auth     include        postlogin-auth
+       ...
+       session  include        postlogin-session
+     > session  optional       pam_oo7.so auto_start
+
+3. Keep the keyring password equal to the login password
+--------------------------------------------------------
+
+Without this step the keyring no longer opens at login after a password change.
+
+     sudo cp -n /usr/lib/pam.d/passwd /etc/pam.d/passwd
+
+   Edit /etc/pam.d/passwd:
+
+       password include        common-password
+     > password optional       pam_oo7.so
+
+A password changed by root ("sudo passwd <user>") does not reach the keyring.
+
+4. Check
+--------
+
+Reboot, log in with the password and run:
+
+     busctl --user get-property org.freedesktop.secrets \
+       /org/freedesktop/secrets/collection/login \
+       org.freedesktop.Secret.Collection Locked
+
+"b false": the keyring is open. "b true": it is still locked.
+
+Fingerprint readers
+-------------------
+
+A fingerprint login leaves the keyring locked, because no password is typed.
+
+To disable the fingerprint at the greetd login screen (good security practice
+anyway), replace the "common-auth" line in /etc/pam.d/greetd with:
+
+     auth     required       pam_unix.so    try_first_pass
+
+This does not change sudo or the other programs that use the fingerprint.
+
+Undo
+----
+
+Delete the files created in steps 2 and 3, for example:
+
+     sudo rm /etc/pam.d/greetd /etc/pam.d/passwd
+
+The packaged files are used again from the next login. If a file already
+existed before step 2 or 3, remove only the added lines instead.

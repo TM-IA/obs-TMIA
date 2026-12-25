@@ -24,6 +24,9 @@ License:        MIT
 URL:            https://github.com/linux-credentials/oo7
 Source0:        %{url}/archive/refs/tags/%{version}.tar.gz#/oo7-%{version}.tar.gz
 Source1:        vendor.tar.zst
+Source2:        README.SUSE
+# PATCH-FIX-UPSTREAM oo7-pam-no-token-length.patch gh#linux-credentials/oo7#728 -- do not log the length of the login password
+Patch0:         oo7-pam-no-token-length.patch
 BuildRequires:  cargo-packaging
 BuildRequires:  pam-devel
 BuildRequires:  pkgconfig
@@ -39,10 +42,11 @@ the user password changes.
 
 The package also contains oo7-daemon-login, the helper that holds the
 password until the daemon has started. The PAM configuration is not changed
-on installation.
+on installation: README.SUSE explains how to enable the module.
 
 %prep
-%autosetup -a1 -n oo7-%{version}
+%autosetup -p1 -a1 -n oo7-%{version}
+cp %{SOURCE2} .
 
 %build
 # Compiled into the module as the path of the helper.
@@ -59,7 +63,7 @@ install -Dm755 target/release/oo7-daemon-login %{buildroot}%{_libexecdir}/oo7-da
 
 %files
 %license LICENSE
-%doc pam/README.md
+%doc pam/README.md README.SUSE
 %{_pam_moduledir}/pam_oo7.so
 %{_libexecdir}/oo7-daemon-login
 

@@ -1,4 +1,12 @@
 -------------------------------------------------------------------
+Fri Dec 25 21:59:24 UTC 2026 - TMIA <tm@iadevs.net>
+
+- Add README.SUSE: how to enable the module, check it and undo the
+  changes
+- Add oo7-pam-no-token-length.patch: do not log the length of the
+  login password (gh#linux-credentials/oo7#728)
+
+-------------------------------------------------------------------
 Wed Dec 23 19:00:34 UTC 2026 - TMIA <tm@iadevs.net>
 
 - Initial package, version 0.7.3
