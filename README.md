@@ -36,7 +36,9 @@ obs-TMIA/
         └── NOTE.md      package notes: method, sources, update procedure
 ```
 
-Each `packages/<package>/` directory is both an osc checkout and part of this git repository. git tracks the spec, the changes file, `NOTE.md` and any `README.SUSE`, patch or packaging script; `.gitignore` excludes tarballs and osc metadata. `NOTE.md` stays untracked for osc (`?` in `osc status`) and is not sent to OBS.
+Each `packages/<package>/` directory is both an osc checkout and part of this git repository. git tracks the spec, the changes file, `NOTE.md` and any `README.SUSE`, patch or packaging script; `.gitignore` excludes tarballs and osc metadata. `NOTE.md` stays untracked for osc (`?` in `osc status`) and is not sent to OBS, except for the packages read from git.
+
+OBS reads `adw-gtk3` from git: the package meta contains `<scmsync>https://github.com/TM-IA/obs-TMIA?subdir=packages/adw-gtk3#main</scmsync>`. OBS takes every file tracked in that directory, including `NOTE.md`, and downloads the archives declared with `#!RemoteAsset` in the spec, checking their sha256. The other packages are sent with `osc commit`.
 
 ## Principles
 
@@ -130,6 +132,20 @@ osc commit -m "<description>"
 Then commit the spec, changes file, `NOTE.md` and any `README.SUSE`, patch or packaging script to git and push. One copy on disk, two parallel histories (OBS and git).
 
 Empty `osc status` and `osc diff` mean the working copy matches the server: check with `osc log home:TMIA:repo <package>`.
+
+For a package read from git, the changes go through git only, without `osc add` and `osc commit`:
+
+```
+cd packages/<package>
+osc vc -m "<description>"
+osc build openSUSE_Tumbleweed x86_64 <package>.spec     # needs the archives in this directory
+git add <files> && git commit && git push origin main
+osc service remoterun home:TMIA:repo <package>          # OBS reads the new commit and builds it
+osc results home:TMIA:repo <package>
+osc cat home:TMIA:repo <package> _scmsync.obsinfo       # commit read by OBS
+```
+
+The push alone does not update OBS: no webhook is configured.
 
 ### 7. Switch to this repository
 
