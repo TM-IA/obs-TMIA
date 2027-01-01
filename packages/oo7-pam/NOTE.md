@@ -56,6 +56,17 @@ Other login managers and greeters have not been tested.
 - GDM has a separate fingerprint login, `gdm-fingerprint`, which also leaves the keyring locked. The setting that controls it is `enable-fingerprint-authentication` in the `org.gnome.login-screen` schema; turning it off has not been tested here.
 - To check the keyring, rely on the `Locked` property described in `README.SUSE`, not on the journal: `oo7-daemon` 0.7.3 logs `Successfully unlocked collections` even when the password is wrong ([issue 747](https://github.com/linux-credentials/oo7/issues/747)).
 - The journal shows `Failed to lock memory pages (secrets may be swapped to disk)`. Unlocking is not affected. It matters only if the swap is on disk and not encrypted: encrypt it, or use only zram without a backing device.
+- Flatpak apps without direct access to `org.freedesktop.secrets` can use the `Secret` portal instead. `oo7-portal` from Factory provides it, but declares `UseIn=gnome`: on a desktop whose `portals.conf` names no backend for it, the portal is missing. Umbriel is one: its file has `default=umbriel;gtk`, and neither offers `Secret`. To add it, create `~/.config/xdg-desktop-portal/umbriel-portals.conf` and log in again. The file replaces the one in `/usr/share/xdg-desktop-portal/`, so it repeats its lines:
+  ```
+  [preferred]
+  default=umbriel;gtk
+  org.freedesktop.impl.portal.FileChooser=luciole;gtk
+  org.freedesktop.impl.portal.Secret=oo7-portal
+  ```
+  The missing portal was seen on Umbriel; the result of this file has not been tested yet. To check it:
+  ```
+  busctl --user get-property org.freedesktop.portal.Desktop /org/freedesktop/portal/desktop org.freedesktop.portal.Secret version
+  ```
 
 ## Updating to a new version
 
