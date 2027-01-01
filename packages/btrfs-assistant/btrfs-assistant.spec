@@ -24,6 +24,8 @@ License:        GPL-3.0-or-later
 URL:            https://gitlab.com/btrfs-assistant/btrfs-assistant
 Source:         %{url}/-/archive/%{version}/%{name}-%{version}.tar.gz
 Source1:        check-selinux-policy.sh
+# PATCH-FIX-OPENSUSE Over a root that is a Snapper snapshot, Restore leaves the default subvolume and the boot entries behind
+Patch0:         btrfs-assistant-refuse-snapper-target.patch
 BuildRequires:  cmake
 BuildRequires:  dbus-1-daemon
 BuildRequires:  gcc
@@ -37,6 +39,8 @@ BuildRequires:  cmake(Qt6Core)
 BuildRequires:  cmake(Qt6Test)
 BuildRequires:  cmake(Qt6Widgets)
 BuildRequires:  cmake(Qt6LinguistTools)
+# The helper authorizes its clients through polkit
+Requires:       polkit
 
 %description
 Btrfs Assistant is a GUI management tool for Btrfs filesystems:
@@ -48,7 +52,8 @@ Btrfs Assistant is a GUI management tool for Btrfs filesystems:
 - Snapper front-end: view, create and delete snapshots, restore them
   (also from another distribution, a booted snapshot or a live ISO),
   manage Snapper configurations and systemd units, browse snapshots,
-  restore single files, compare a file across snapshots;
+  restore single files, compare a file across snapshots. A root filesystem
+  that is itself a Snapper snapshot is not replaced: use snapper rollback;
 - Btrfs Maintenance front-end: systemd units and defrag, balance and
   scrub settings.
 

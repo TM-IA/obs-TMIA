@@ -1,0 +1,148 @@
+Refuse to restore over a Snapper snapshot
+
+In the default openSUSE Btrfs layout the root filesystem is itself a
+Snapper snapshot, and Restore replaces it without updating the default
+subvolume and the boot entries. Point to "snapper rollback" instead.
+Check whether 4.0 still needs this patch.
+
+--- a/src/core/CoreService.cpp
++++ b/src/core/CoreService.cpp
+@@ -671,6 +671,19 @@
+     return Status();
+ }
+ 
++Status CoreService::checkRestoreTarget(const QString &subvolume)
++{
++    if (!Btrfs::isSnapper(subvolume)) {
++        return Status();
++    }
++
++    return Status::failure(tr("%1 can't be replaced: it is managed by Snapper, and a restore would not update the default subvolume "
++                              "and the boot entries. Nothing was changed.")
++                               .arg(subvolume) +
++                           "\n\n" +
++                           tr("To return the system to a snapshot, run \"sudo snapper rollback <number>\" and restart the computer."));
++}
++
+ Result<QString> CoreService::restoreSubvolume(const QString &uuid, uint64_t sourceId, uint64_t targetId, const QString &backupName)
+ {
+     const Status fsStatus = checkFilesystem(uuid);
+@@ -690,6 +703,11 @@
+         return Result<QString>::failure(tr("The target subvolume is missing!"));
+     }
+ 
++    const Status targetStatus = checkRestoreTarget(subvolumes.value(targetId).subvolName);
++    if (!targetStatus.ok()) {
++        return Result<QString>::failure(targetStatus.error);
++    }
++
+     const RestoreResult restoreResult = m_btrfs->restoreSubvol(uuid, sourceId, targetId, backupName);
+     if (!restoreResult.isSuccess) {
+         return Result<QString>::failure(restoreResult.failureMessage);
+@@ -879,7 +897,13 @@
+         return Result<Subvolume>::failure(targetId.error);
+     }
+ 
+-    return Result<Subvolume>::success(m_btrfs->filesystem(uuid).subvolumes.value(targetId.value));
++    const Subvolume target = m_btrfs->filesystem(uuid).subvolumes.value(targetId.value);
++    const Status targetStatus = checkRestoreTarget(target.subvolName);
++    if (!targetStatus.ok()) {
++        return Result<Subvolume>::failure(targetStatus.error);
++    }
++
++    return Result<Subvolume>::success(target);
+ }
+ 
+ Status CoreService::startBalance(const QString &uuid)
+--- a/src/core/CoreService.h
++++ b/src/core/CoreService.h
+@@ -37,6 +37,14 @@
+     Result<Subvolume> backupRestoreTarget(const QString &uuid, uint64_t backupId);
+ 
+     /**
++     * @brief Refuses to restore over a subvolume that is itself a Snapper snapshot, as the root in openSUSE's Btrfs layout
++     *
++     * A restore changes neither the default subvolume nor the boot entries, which "snapper rollback" does.
++     * @param subvolume - The path of the subvolume that would be replaced
++     */
++    static Status checkRestoreTarget(const QString &subvolume);
++
++    /**
+      * @brief Returns the status of a balance on the filesystem identified by @p uuid
+      */
+     Result<ActivityStatus> balanceStatus(const QString &uuid);
+--- a/tests/BtrfsTest.cpp
++++ b/tests/BtrfsTest.cpp
+@@ -1,4 +1,5 @@
+ #include "core/Btrfs.h"
++#include "core/CoreService.h"
+ 
+ #include <QTest>
+ 
+@@ -8,6 +9,8 @@
+   private slots:
+     void inMountTable_data();
+     void inMountTable();
++    void restoreTarget_data();
++    void restoreTarget();
+ };
+ 
+ namespace {
+@@ -67,5 +70,29 @@
+     QCOMPARE(Btrfs::isInMountTable(json, FS_UUID, 260), mounted);
+ }
+ 
++void BtrfsTest::restoreTarget_data()
++{
++    QTest::addColumn<QString>("subvolume");
++    QTest::addColumn<bool>("allowed");
++
++    QTest::newRow("openSUSE root") << "@/.snapshots/1/snapshot" << false;
++    QTest::newRow("openSUSE root after a rollback") << "@/.snapshots/213/snapshot" << false;
++    QTest::newRow("openSUSE root without @") << ".snapshots/1/snapshot" << false;
++    QTest::newRow("separate snapshots subvolume") << "@snapshots/42/snapshot" << false;
++    QTest::newRow("root at a fixed path") << "@" << true;
++    QTest::newRow("home") << "@/home" << true;
++    QTest::newRow("subvolume called snapshot") << "@data/snapshot" << true;
++}
++
++void BtrfsTest::restoreTarget()
++{
++    QFETCH(QString, subvolume);
++    QFETCH(bool, allowed);
++
++    const Status status = CoreService::checkRestoreTarget(subvolume);
++    QCOMPARE(status.ok(), allowed);
++    QCOMPARE(status.error.contains(subvolume) && status.error.contains("snapper rollback"), !allowed);
++}
++
+ QTEST_GUILESS_MAIN(BtrfsTest)
+ #include "BtrfsTest.moc"
+--- a/tests/integration/HelperIntegrationTest.cpp
++++ b/tests/integration/HelperIntegrationTest.cpp
+@@ -78,6 +78,7 @@
+     void restoreSubvolume();
+     void restoreSubvolumeRefusesSymlinkedNestedPath();
+     void restoreSubvolumeRejectsBadBackupName();
++    void restoreSubvolumeRefusesSnapperTarget();
+     void snapperMetaRefusesSymlinksAndFifos();
+     void viewGrantRefusesManageMethods();
+     void zzDeniedWithoutAuthorization();
+@@ -399,6 +400,17 @@
+     QCOMPARE(readFile(m_top + "/@data/data.txt").isEmpty(), false);
+ }
+ 
++void HelperIntegrationTest::restoreSubvolumeRefusesSnapperTarget()
++{
++    const auto restored = wait<Result<QString>>(
++        [this](auto callback) { m_backend.restoreSubvolume(this, m_uuid, m_dataSnapshotId, m_snapshotId, QString(), callback); });
++    QVERIFY(!restored.ok());
++    QVERIFY2(restored.error.contains("snapper rollback"), qPrintable(restored.error));
++
++    QCOMPARE(subvolumeId("@/.snapshots/1/snapshot"), m_snapshotId);
++    QVERIFY(QDir(m_top + "/@/.snapshots/1").entryList({"snapshot_backup_*"}, QDir::Dirs).isEmpty());
++}
++
+ void HelperIntegrationTest::snapperMetaRefusesSymlinksAndFifos()
+ {
+     // Before info.xml was read through SafePath this hung on the FIFO, and showed the symlinked file as snapshot 2

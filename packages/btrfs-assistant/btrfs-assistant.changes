@@ -1,4 +1,12 @@
 -------------------------------------------------------------------
+Fri Jan  1 15:36:56 UTC 2027 - TMIA <tm@iadevs.net>
+
+- Refuse to restore over a Snapper snapshot, such as the root
+  filesystem in the default openSUSE Btrfs layout, and point to
+  snapper rollback (btrfs-assistant-refuse-snapper-target.patch)
+- Require polkit, which the helper uses to authorize its clients
+
+-------------------------------------------------------------------
 Wed Dec 23 23:22:59 UTC 2026 - TMIA <tm@iadevs.net>
 
 - Run the upstream unit tests and check the SELinux access of the
