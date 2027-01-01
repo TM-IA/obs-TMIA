@@ -40,7 +40,7 @@ The prebuilt archive contains `adw-gtk3/` and `adw-gtk3-dark/` at top level, wit
    cp /tmp/upstream/adw-gtk3v<ver>.tar.xz /tmp/upstream/adw-gtk3-<ver>.tar.gz .
    osc add adw-gtk3v<ver>.tar.xz adw-gtk3-<ver>.tar.gz
    ```
-4. In `adw-gtk3.spec`, set `Version:` to the new version.
+4. In `adw-gtk3.spec`, set `Version:` to the new version and update the sha256 in the two `#!RemoteAsset` lines, one for each source.
 5. `osc vc`, with an entry that lists the upstream changes of the new version:
    ```
    - Update to version <ver>:

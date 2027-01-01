@@ -22,7 +22,9 @@ Release:        0
 Summary:        The theme from libadwaita ported to GTK-3
 License:        LGPL-2.1
 URL:            https://github.com/lassekongo83/adw-gtk3
+#!RemoteAsset: sha256:a81780fadfc432be0fc3d89c4ebb41aa28e4f032d42c36f9789c57dd10cfa41c
 Source0:        %{url}/releases/download/v%{version}/%{name}v%{version}.tar.xz
+#!RemoteAsset: sha256:fc9fc3b3e89d90d9a0e38bae05445ce9e65faf47acea3ac658e5f42566def473
 Source1:        %{url}/archive/refs/tags/v%{version}.tar.gz#/%{name}-%{version}.tar.gz
 BuildRequires:  fdupes
 BuildArch:      noarch
