@@ -18,6 +18,8 @@ Upstream publishes tags only, with no release artifacts, so the package is built
 |---|---|
 | `btrfs-assistant-3.1.0.tar.gz` (tag archive) | `8723febbebe3910b439ab70ac534ea0bec76f889880f3bd3a03b676354e2ecc9` |
 
+OBS reads this package from git and downloads the archive from upstream, checking the sha256 in the spec.
+
 ## Packaging notes
 
 - The spec uses the file layout and the upgrade rule of upstream `docs/packaging.md`: the GUI runs as the user and privileged operations go through `btrfs-assistant-helper`, a root daemon started on demand by the system bus.
@@ -37,20 +39,19 @@ Upstream publishes tags only, with no release artifacts, so the package is built
    curl -fLO https://gitlab.com/btrfs-assistant/btrfs-assistant/-/archive/<ver>/btrfs-assistant-<ver>.tar.gz
    sha256sum btrfs-assistant-<ver>.tar.gz
    ```
-3. Update the checkout:
+3. Replace the archive, which git ignores and the local build needs:
    ```
    cd packages/btrfs-assistant
-   osc up
-   osc rm btrfs-assistant-<old>.tar.gz
+   rm btrfs-assistant-<old>.tar.gz
    cp /tmp/upstream/btrfs-assistant-<ver>.tar.gz .
-   osc add btrfs-assistant-<ver>.tar.gz
    ```
-4. In `btrfs-assistant.spec`, set `Version:` to the new version.
+4. In `btrfs-assistant.spec`, set `Version:` to the new version and update the sha256 in the `#!RemoteAsset` line.
 5. `osc vc`, with an entry that lists the upstream changes of the new version, taken from `changelog`:
    ```
    - Update to version <ver>:
      * <upstream change>
      * <upstream change>
    ```
-6. `osc diff`, `osc commit -m "Update to version <ver>"`, `osc results home:TMIA:repo btrfs-assistant`.
-7. Update `inventory.csv` (version, hash, verification date) and commit to git.
+6. Build locally: `osc build openSUSE_Tumbleweed x86_64 btrfs-assistant.spec`.
+7. Update the version and the sha256 in this file and in `inventory.csv` (also the verification date), commit to git and push.
+8. `osc service remoterun home:TMIA:repo btrfs-assistant`, then `osc results home:TMIA:repo btrfs-assistant`.

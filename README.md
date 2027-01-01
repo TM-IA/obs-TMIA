@@ -38,7 +38,7 @@ obs-TMIA/
 
 Each `packages/<package>/` directory is both an osc checkout and part of this git repository. git tracks the spec, the changes file, `NOTE.md` and any `README.SUSE`, patch or packaging script; `.gitignore` excludes tarballs and osc metadata. `NOTE.md` stays untracked for osc (`?` in `osc status`) and is not sent to OBS, except for the packages read from git.
 
-OBS reads `adw-gtk3` from git: the package meta contains `<scmsync>https://github.com/TM-IA/obs-TMIA?subdir=packages/adw-gtk3#main</scmsync>`. OBS takes every file tracked in that directory, including `NOTE.md`, and downloads the archives declared with `#!RemoteAsset` in the spec, checking their sha256. The other packages are sent with `osc commit`.
+OBS reads `adw-gtk3` and `btrfs-assistant` from git: the package meta contains `<scmsync>https://github.com/TM-IA/obs-TMIA?subdir=packages/<package>#main</scmsync>`. OBS takes every file tracked in that directory, including `NOTE.md`, and downloads the archives declared with `#!RemoteAsset` in the spec, checking their sha256. `oo7-pam` is sent with `osc commit`.
 
 ## Principles
 

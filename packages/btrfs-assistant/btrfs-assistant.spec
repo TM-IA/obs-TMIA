@@ -22,6 +22,7 @@ Release:        0
 Summary:        GUI management tool for Btrfs filesystems
 License:        GPL-3.0-or-later
 URL:            https://gitlab.com/btrfs-assistant/btrfs-assistant
+#!RemoteAsset: sha256:8723febbebe3910b439ab70ac534ea0bec76f889880f3bd3a03b676354e2ecc9
 Source:         %{url}/-/archive/%{version}/%{name}-%{version}.tar.gz
 Source1:        check-selinux-policy.sh
 # PATCH-FIX-OPENSUSE Over a root that is a Snapper snapshot, Restore leaves the default subvolume and the boot entries behind
