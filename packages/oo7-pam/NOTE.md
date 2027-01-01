@@ -27,6 +27,8 @@ Without them the login password does not reach the daemon. This package adds onl
 | `oo7-0.7.3.tar.gz` (tag archive) | `d9b17f6e6d9b546d63c8df8d2179be9e69bcc87f0aba055556c9269944883403` |
 | `vendor.tar.zst` (crates listed in the upstream `Cargo.lock`) | `c8126c93dac0b042ebfcb8255d8c796f2d3e67737525d42145c6eda2fc93ee82` |
 
+OBS reads this package from git and downloads both archives, checking the sha256 in the spec: the first from upstream, `vendor.tar.zst` from the release `oo7-pam-<version>` of this repository. Without that file OBS cannot read the package again: the release must be kept while the spec uses it.
+
 ## Packaging notes
 
 - `Requires: oo7-daemon = <version>`: module and daemon use a private protocol, which differs between 0.6.0 and 0.7.3. When Factory updates the daemon, the new version cannot be installed together with this package until this package is updated too.
@@ -65,19 +67,22 @@ Other login managers and greeters have not been tested.
    /usr/lib/obs/service/cargo_vendor --src "$PWD/oo7-<ver>.tar.gz" --update false --filter true --outdir "$PWD"
    sha256sum oo7-<ver>.tar.gz vendor.tar.zst
    ```
-3. Update the checkout:
+3. Replace the archives, which git ignores and the local build needs:
    ```
    cd packages/oo7-pam
-   osc up
-   osc rm oo7-<old>.tar.gz
+   rm oo7-<old>.tar.gz
    cp /tmp/upstream/oo7-<ver>.tar.gz /tmp/upstream/vendor.tar.zst .
-   osc add oo7-<ver>.tar.gz
    ```
-4. In `oo7-pam.spec`, set `Version:` to the new version and check the minimum `rust` version against `rust-version` in the upstream `Cargo.toml`. If the new version contains commit `2e19767`, remove `oo7-pam-no-token-length.patch` (`osc rm`, and its lines in the spec).
+4. In `oo7-pam.spec`, set `Version:` to the new version, update the sha256 in the two `#!RemoteAsset` lines and check the minimum `rust` version against `rust-version` in the upstream `Cargo.toml`. If the new version contains commit `2e19767`, remove `oo7-pam-no-token-length.patch` (`git rm`, and its lines in the spec).
 5. `osc vc`, with an entry that lists the upstream changes to the module and the helper:
    ```
    - Update to version <ver>:
      * <upstream change>
    ```
-   then `osc diff`, `osc commit -m "Update to version <ver>"`, `osc results home:TMIA:repo oo7-pam`.
-6. Update `inventory.csv` (version, hash, verification date) and commit to git.
+   then build locally: `osc build openSUSE_Tumbleweed x86_64 oo7-pam.spec`.
+6. Attach the vendor archive to a new release of this repository:
+   ```
+   gh release create oo7-pam-<ver> vendor.tar.zst -R TM-IA/obs-TMIA --title "oo7-pam <ver>: vendored crates" --notes "sha256: <sha256>"
+   ```
+7. Update the version and the sha256 values in this file and in `inventory.csv` (also the verification date), commit to git and push.
+8. `osc service remoterun home:TMIA:repo oo7-pam`, then `osc results home:TMIA:repo oo7-pam`.

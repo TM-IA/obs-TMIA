@@ -22,8 +22,10 @@ Release:        0
 Summary:        PAM module that unlocks the oo7 keyring at login
 License:        MIT
 URL:            https://github.com/linux-credentials/oo7
+#!RemoteAsset: sha256:d9b17f6e6d9b546d63c8df8d2179be9e69bcc87f0aba055556c9269944883403
 Source0:        %{url}/archive/refs/tags/%{version}.tar.gz#/oo7-%{version}.tar.gz
-Source1:        vendor.tar.zst
+#!RemoteAsset: sha256:c8126c93dac0b042ebfcb8255d8c796f2d3e67737525d42145c6eda2fc93ee82
+Source1:        https://github.com/TM-IA/obs-TMIA/releases/download/%{name}-%{version}/vendor.tar.zst
 Source2:        README.SUSE
 # PATCH-FIX-UPSTREAM oo7-pam-no-token-length.patch gh#linux-credentials/oo7#728 -- do not log the length of the login password
 Patch0:         oo7-pam-no-token-length.patch

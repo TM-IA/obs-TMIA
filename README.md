@@ -36,9 +36,11 @@ obs-TMIA/
         └── NOTE.md      package notes: method, sources, update procedure
 ```
 
-Each `packages/<package>/` directory is both an osc checkout and part of this git repository. git tracks the spec, the changes file, `NOTE.md` and any `README.SUSE`, patch or packaging script; `.gitignore` excludes tarballs and osc metadata. `NOTE.md` stays untracked for osc (`?` in `osc status`) and is not sent to OBS, except for the packages read from git.
+Each `packages/<package>/` directory is both an osc checkout and part of this git repository. git tracks the spec, the changes file, `NOTE.md` and any `README.SUSE`, patch or packaging script; `.gitignore` excludes tarballs and osc metadata.
 
-OBS reads `adw-gtk3` and `btrfs-assistant` from git: the package meta contains `<scmsync>https://github.com/TM-IA/obs-TMIA?subdir=packages/<package>#main</scmsync>`. OBS takes every file tracked in that directory, including `NOTE.md`, and downloads the archives declared with `#!RemoteAsset` in the spec, checking their sha256. `oo7-pam` is sent with `osc commit`.
+OBS reads the packages from git: the package meta contains `<scmsync>https://github.com/TM-IA/obs-TMIA?subdir=packages/<package>#main</scmsync>`. OBS takes every file tracked in that directory, including `NOTE.md`, and downloads the archives declared with `#!RemoteAsset` in the spec, checking their sha256. An archive that upstream does not publish, such as the vendored crates of `oo7-pam`, is attached to a release of this repository and declared in the same way.
+
+A new package is sent with `osc commit` until its meta contains `<scmsync>`. Until then `NOTE.md` stays untracked for osc (`?` in `osc status`) and is not sent to OBS.
 
 ## Principles
 
@@ -120,6 +122,8 @@ osc buildlog openSUSE_Tumbleweed x86_64 | tail -40   # from the checkout, when f
 
 ### 6. Changes and commits
 
+For a new package, not yet read from git:
+
 ```
 cd packages/<package>
 osc add <new_file>       # for each new source file
@@ -132,6 +136,8 @@ osc commit -m "<description>"
 Then commit the spec, changes file, `NOTE.md` and any `README.SUSE`, patch or packaging script to git and push. One copy on disk, two parallel histories (OBS and git).
 
 Empty `osc status` and `osc diff` mean the working copy matches the server: check with `osc log home:TMIA:repo <package>`.
+
+To have OBS read it from git, declare its archives with `#!RemoteAsset: sha256:<sha256>` above each `Source` line that is a URL, commit and push, then add the `<scmsync>` line to the meta (`osc meta pkg home:TMIA:repo <package> -e`).
 
 For a package read from git, the changes go through git only, without `osc add` and `osc commit`:
 
